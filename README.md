@@ -2,6 +2,7 @@
 
 > A Python **Model Context Protocol (MCP)** server for **Prometheus, Loki, Grafana Tempo, and Grafana** — 15 SRE tools for PromQL metrics, LogQL logs, distributed traces, cross-signal incident correlation, slow-trace bottleneck detection, and post-deploy canary audits.
 
+[![Tests](https://github.com/Pawangunjkar/observability-mcp/actions/workflows/tests.yml/badge.svg)](https://github.com/Pawangunjkar/observability-mcp/actions/workflows/tests.yml)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/downloads/)
 [![MCP Protocol](https://img.shields.io/badge/protocol-MCP-green.svg)](https://modelcontextprotocol.io/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
@@ -155,6 +156,18 @@ uv run observability-mcp
 ```
 
 ---
+
+## Safety
+
+- **Read-only mode:** set `MCP_READ_ONLY=true` and only the 14 tools that cannot change anything remotely are
+  offered. The other 1 are not registered at all, so the assistant cannot call them.
+- **Preview first:** these return a preview and do nothing until they are called again with `confirm=true`:
+  `obs_manage_grafana_annotations_and_silences`.
+- **Tool annotations:** every tool tells the client whether it only reads or can destroy something, so clients can
+  ask before running it.
+- **HTTP mode is private by default:** it listens on `127.0.0.1`. Any other address needs `MCP_AUTH_TOKEN`, and clients
+  must send `Authorization: Bearer <token>`. For Docker: `docker run -e MCP_AUTH_TOKEN=... -p 127.0.0.1:8080:8080 ...`.
+  Set `MCP_ALLOW_UNAUTHENTICATED=true` only behind a gateway that already checks callers.
 
 ## Development & Tests
 

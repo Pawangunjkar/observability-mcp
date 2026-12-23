@@ -25,6 +25,7 @@ from mcp.server.fastmcp import FastMCP
 
 from observability_mcp.obs_client import ObsClient, format_json, promql_label_value
 from observability_mcp.credential_store import CredentialStore
+from observability_mcp.safety import install, run
 
 # ============================================================
 # Initialize MCP Server
@@ -44,6 +45,21 @@ mcp = FastMCP(
         "requires confirm=true. "
         "Use obs_correlate_metrics_logs_and_trace for one-shot incident root-cause analysis "
         "and obs_post_deploy_canary_audit after k8s-mcp rollouts."
+    ),
+)
+
+# In read-only mode (MCP_READ_ONLY=true) only the read and local tools are registered.
+install(
+    mcp,
+    read=(
+        "obs_status", "obs_query_*", "obs_error_rate", "obs_get_*", "obs_search_traces", "obs_grafana_*",
+        "obs_correlate_metrics_logs_and_trace", "obs_post_deploy_canary_audit",
+    ),
+    local=(
+        "obs_connect", "obs_disconnect", "obs_save_credentials",
+    ),
+    destructive=(
+        "obs_manage_grafana_annotations_and_silences",
     ),
 )
 
@@ -1201,33 +1217,7 @@ async def health_check(_request):
 
 
 def main() -> None:
-    transport = os.environ.get("MCP_TRANSPORT", "").strip().lower()
-    if not transport:
-        if "--http" in sys.argv:
-            transport = "streamable-http"
-        elif os.environ.get("K_SERVICE"):
-            transport = "streamable-http"
-        else:
-            transport = "stdio"
-
-    if transport in ("http", "streamable-http", "sse"):
-        port = int(os.environ.get("PORT", "8080"))
-        host = os.environ.get("HOST", "0.0.0.0")
-        mcp.settings.host = host
-        mcp.settings.port = port
-        mcp.settings.stateless_http = True
-        mcp.settings.json_response = True
-        try:
-            from mcp.server.transport_security import TransportSecuritySettings
-            mcp.settings.transport_security = TransportSecuritySettings(
-                enable_dns_rebinding_protection=False,
-            )
-        except ImportError:
-            pass
-        resolved = "sse" if transport == "sse" else "streamable-http"
-        mcp.run(transport=resolved)
-    else:
-        mcp.run(transport="stdio")
+    run(mcp)
 
 
 if __name__ == "__main__":

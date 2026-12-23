@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Security
+- **HTTP mode no longer listens on every network interface without a password.** The default address is
+  `127.0.0.1`; any other address needs `MCP_AUTH_TOKEN` (or an explicit `MCP_ALLOW_UNAUTHENTICATED=true`).
+  Docker and Cloud Run users must set one of them. Localhost mode also rejects foreign `Host` headers.
+- **`MCP_READ_ONLY=true`** registers only tools that cannot change anything remotely.
+- All tools carry MCP annotations (`readOnlyHint`, `destructiveHint`).
+- Locked libraries with published security fixes were updated (checked with `deps-mcp`).
+
 ### Fixed
 - **`obs_grafana_alerts` returned rule definitions, not alert states.** It now reads
   `/api/prometheus/grafana/api/v1/rules` and lists firing and pending rules first, with active instance counts.
